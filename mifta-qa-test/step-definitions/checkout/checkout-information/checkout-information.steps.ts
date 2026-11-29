@@ -20,3 +20,15 @@ Then('pengguna tetap berada di halaman informasi checkout', async ({ page }) => 
 Then('muncul pesan error checkout {string}', async ({ checkoutInformationPage }, message: string) => {
   await expect(checkoutInformationPage.errorMessage).toContainText(message);
 });
+
+Then('pengguna diarahkan ke halaman overview checkout', async ({ page }) => {
+  await expect(page).toHaveURL(/\/checkout-step-two\.html$/);
+});
+
+When('pengguna menekan tombol Finish', async ({ checkoutOverviewPage }) => {
+  await checkoutOverviewPage.finish();
+});
+
+Then('pengguna diarahkan ke halaman checkout complete', async ({ page }) => {
+  await expect(page).toHaveURL(/\/checkout-complete\.html$/);
+});
