@@ -1,0 +1,55 @@
+name: Playwright Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mifta-qa-test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mifta-qa-test/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        run: npm test
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          VALID_USER: ${{ vars.VALID_USER }}
+          VALID_PASSWORD: ${{ secrets.VALID_PASSWORD }}
+          LOCKED_USER: ${{ vars.LOCKED_USER }}
+          LOCKED_PASSWORD: ${{ secrets.LOCKED_PASSWORD }}
+          WRONGPASS_USER: ${{ vars.WRONGPASS_USER }}
+          WRONGPASS_PASSWORD: ${{ secrets.WRONGPASS_PASSWORD }}
+
+      - name: Upload Playwright reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports
+          path: |
+            mifta-qa-test/playwright-report/
+            mifta-qa-test/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
