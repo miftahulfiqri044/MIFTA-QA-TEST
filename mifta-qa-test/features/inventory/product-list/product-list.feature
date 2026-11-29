@@ -1,7 +1,7 @@
 # language: id
 Fitur: Daftar Produk
 
-  @TC-007 @positive
+  @TC-006 @positive
   Skenario: Mengurutkan produk dari harga terendah dan menambahkannya ke keranjang
     Diketahui pengguna sudah login dengan akun "valid"
     Ketika pengguna mengurutkan produk dengan opsi "Price (low to high)"

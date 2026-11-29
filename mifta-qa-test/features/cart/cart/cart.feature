@@ -1,7 +1,7 @@
 # language: id
 Fitur: Keranjang Belanja
 
-  @TC-008 @positive
+  @TC-007 @positive
   Skenario: Menghapus produk dari keranjang menggunakan tombol Remove
     Diketahui pengguna sudah login dengan akun "valid"
     Dan produk "Sauce Labs Onesie" sudah ada di keranjang

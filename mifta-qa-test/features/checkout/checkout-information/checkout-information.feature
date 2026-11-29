@@ -1,7 +1,7 @@
 # language: id
 Fitur: Checkout - Informasi Pembeli
 
-  @TC-009 @negative
+  @TC-008 @negative
   Skenario: Melanjutkan checkout dengan formulir data pembeli kosong
     Diketahui pengguna sudah login dengan akun "valid"
     Dan produk "Sauce Labs Onesie" sudah ada di keranjang
@@ -11,7 +11,7 @@ Fitur: Checkout - Informasi Pembeli
     Maka pengguna tetap berada di halaman informasi checkout
     Dan muncul pesan error checkout "First Name is required"
 
-  @TC-010 @positive
+  @TC-009 @positive
   Skenario: Melanjutkan checkout dengan formulir data pembeli terisi
     Diketahui pengguna sudah login dengan akun "valid"
     Dan produk "Sauce Labs Onesie" sudah ada di keranjang
