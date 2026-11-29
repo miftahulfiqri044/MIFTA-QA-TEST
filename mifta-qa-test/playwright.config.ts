@@ -21,6 +21,6 @@ export default defineConfig({
     testIdAttribute: 'data-test',
     trace: 'on',
     screenshot: 'only-on-failure',
-    launchOptions: { slowMo: Number(process.env.SLOWMO) || 0 },
+    launchOptions: { slowMo: Number(process.env.SLOWMO) || 1500 },
   },
 });

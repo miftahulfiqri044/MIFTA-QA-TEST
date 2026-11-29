@@ -2,6 +2,7 @@ import { createBdd, test as base } from 'playwright-bdd';
 import { LoginPage } from '../pages/auth/login/LoginPage';
 import { CartPage } from '../pages/cart/cart/CartPage';
 import { CheckoutInformationPage } from '../pages/checkout/checkout-information/CheckoutInformationPage';
+import { CheckoutOverviewPage } from '../pages/checkout/checkout-overview/CheckoutOverviewPage';
 import { HeaderComponent } from '../pages/components/HeaderComponent';
 import { SideMenuComponent } from '../pages/components/SideMenuComponent';
 import { ProductDetailPage } from '../pages/inventory/product-detail/ProductDetailPage';
@@ -15,6 +16,7 @@ type Fixtures = {
   productDetailPage: ProductDetailPage;
   cartPage: CartPage;
   checkoutInformationPage: CheckoutInformationPage;
+  checkoutOverviewPage: CheckoutOverviewPage;
 };
 
 // Fixture = pengganti World. Playwright membuat objek ini otomatis per tes,
@@ -27,6 +29,7 @@ export const test = base.extend<Fixtures>({
   productDetailPage: async ({ page }, use) => use(new ProductDetailPage(page)),
   cartPage: async ({ page }, use) => use(new CartPage(page)),
   checkoutInformationPage: async ({ page }, use) => use(new CheckoutInformationPage(page)),
+  checkoutOverviewPage: async ({ page }, use) => use(new CheckoutOverviewPage(page)),
 });
 
 export const { Given, When, Then } = createBdd(test);
