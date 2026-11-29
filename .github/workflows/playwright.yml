@@ -34,6 +34,14 @@ jobs:
 
       - name: Run tests
         run: npm test
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          VALID_USER: ${{ vars.VALID_USER }}
+          VALID_PASSWORD: ${{ secrets.VALID_PASSWORD }}
+          LOCKED_USER: ${{ vars.LOCKED_USER }}
+          LOCKED_PASSWORD: ${{ secrets.LOCKED_PASSWORD }}
+          WRONGPASS_USER: ${{ vars.WRONGPASS_USER }}
+          WRONGPASS_PASSWORD: ${{ secrets.WRONGPASS_PASSWORD }}
 
       - name: Upload Playwright reports
         if: always()
