@@ -70,12 +70,17 @@ File `.env` ada di `.gitignore`, jadi tidak ikut ter-commit. `.env.example` adal
 | Variabel | Default | Dibaca oleh | Fungsi |
 |---|---|---|---|
 | `BASE_URL` | `https://www.saucedemo.com` | `playwright.config.ts` | Alamat aplikasi yang diuji |
-| `SLOWMO` | `0` | `playwright.config.ts` | Jeda (milidetik) tiap aksi browser, berguna saat menonton tes |
-| `VALID_USER`, `VALID_PASSWORD` | tidak ada | `login.steps.ts` | Akun valid untuk tes login |
-| `LOCKED_USER`, `LOCKED_PASSWORD` | tidak ada | `login.steps.ts` | Akun terkunci |
-| `WRONGPASS_USER`, `WRONGPASS_PASSWORD` | tidak ada | `login.steps.ts` | Akun dengan password salah |
+| `SLOWMO` | `1500` | `playwright.config.ts` | Jeda (milidetik) tiap aksi browser. Default 1500 membuat run lambat (lihat catatan di bawah tabel) |
+| `VALID_USER`, `VALID_PASSWORD` | tidak ada | `support/akun.ts` | Akun `"valid"`, dipakai di step login dan step prasyarat `sudah login` |
+| `LOCKED_USER`, `LOCKED_PASSWORD` | tidak ada | `support/akun.ts` | Akun `"terkunci"` |
+| `WRONGPASS_USER`, `WRONGPASS_PASSWORD` | tidak ada | `support/akun.ts` | Akun `"password salah"` |
 
 Akun yang dipakai adalah akun demo publik milik saucedemo.com. Untuk aplikasi sungguhan, jangan menulis kredensial di file `.feature`; simpan di `.env`.
+
+> **Catatan `SLOWMO`.** Ekspresi di `playwright.config.ts` adalah `Number(process.env.SLOWMO) || 1500`. Akibatnya:
+> - Tiap aksi dijeda 1,5 detik, sehingga satu skenario memakan sekitar 6 sampai 19 detik (hasil run terakhir yang tercatat).
+> - Workflow CI tidak mengisi `SLOWMO`, jadi run di CI ikut lambat.
+> - `SLOWMO=0` **tidak mematikan** jeda: `Number('0')` bernilai `0`, lalu `||` menganggapnya kosong dan kembali ke `1500`. Untuk run cepat, isi nilai kecil seperti `SLOWMO=1`, atau ubah ekspresinya menjadi `Number(process.env.SLOWMO ?? 1500)` (dengan `??`, nilai `0` dianggap sah).
 
 > `BROWSER` dan `HEADED` hanya dibaca oleh `support/hooks.ts` (file legacy). Variabel itu **tidak berpengaruh** pada `npm test`. Untuk menampilkan jendela browser, pakai `--headed` (bagian 3).
 
@@ -91,7 +96,7 @@ Akun yang dipakai adalah akun demo publik milik saucedemo.com. Untuk aplikasi su
 | `use.testIdAttribute` | `data-test` | Atribut yang dibaca `getByTestId` |
 | `use.trace` | `on` | Rekaman langkah demi langkah untuk setiap tes |
 | `use.screenshot` | `only-on-failure` | Screenshot hanya saat tes gagal |
-| `use.launchOptions.slowMo` | `SLOWMO` atau `0` | Memperlambat aksi |
+| `use.launchOptions.slowMo` | `SLOWMO` atau `1500` | Memperlambat aksi (lihat catatan `SLOWMO` di 1.3) |
 
 Config ini **belum punya `projects`**, jadi hanya satu konfigurasi browser (Chromium bawaan). Lihat bagian 3.4 untuk menambah browser lain.
 
@@ -137,6 +142,7 @@ login.feature  ──bddgen──>  .features-gen/.../login.feature.spec.js  ─
 
 ```
 MIFTA-QA-TEST/                         <- root repository
+├── .github/workflows/playwright.yml   workflow CI (GitHub Actions), lihat 3.6
 └── mifta-qa-test/                     <- folder kerja
     ├── README.md                      dokumen ini
     ├── features/                      skenario Gherkin (.feature)
@@ -151,6 +157,7 @@ MIFTA-QA-TEST/                         <- root repository
     │   ├── auth/login/LoginPage.ts
     │   ├── cart/cart/CartPage.ts
     │   ├── checkout/checkout-information/CheckoutInformationPage.ts
+    │   ├── checkout/checkout-overview/CheckoutOverviewPage.ts
     │   ├── inventory/product-detail/ProductDetailPage.ts
     │   ├── inventory/product-list/ProductListPage.ts
     │   └── components/                komponen UI bersama
@@ -186,7 +193,7 @@ MIFTA-QA-TEST/                         <- root repository
 | File | Status | Fungsi |
 |---|---|---|
 | `fixtures.ts` | **Aktif** | Mendaftarkan Page Object sebagai fixture (`loginPage`, `cartPage`, dst) dan mengekspor `Given`, `When`, `Then`. Dimuat oleh `playwright.config.ts` |
-| `akun.ts` | Disiapkan | Pemetaan nama akun ke variabel `.env`. Belum dipakai step (`login.steps.ts` masih memiliki pemetaannya sendiri) |
+| `akun.ts` | **Aktif** | Fungsi `ambilAkun(namaAkun)`: memetakan nama akun (`valid`, `terkunci`, `password salah`) ke variabel `.env`, lalu mengembalikan `username` dan `password`. Berhenti dengan pesan jelas kalau nama akun tidak dikenal atau variabel kosong. Diimpor oleh `login.steps.ts` |
 | `hooks.ts` | Legacy | Hooks Cucumber-js (`BeforeAll`, `Before`, `After`). Hanya dimuat oleh `cucumber.mjs` |
 | `world.ts` | Legacy | Class `CustomWorld` untuk Cucumber-js. Hanya dimuat oleh `cucumber.mjs` |
 
@@ -224,6 +231,22 @@ Status keyword saat ini:
 | `inventory/product-detail/product-detail.feature` | Indonesia | Belum |
 | `inventory/product-list/product-list.feature` | Indonesia | Belum |
 | `navigation/side-menu/side-menu.feature` | Indonesia | Belum |
+
+Daftar skenario saat ini:
+
+| Tag | Jenis | Feature | Skenario |
+|---|---|---|---|
+| `@TC-001` | positive | `auth/login` | Login berhasil menggunakan kredensial valid |
+| `@TC-002` | negative | `auth/login` | Login gagal menggunakan akun yang terkunci |
+| `@TC-003` | negative | `auth/login` | Login gagal menggunakan password yang salah |
+| `@TC-004` | positive | `inventory/product-detail` | Membuka halaman detail produk dari halaman katalog |
+| `@TC-005` | positive | `navigation/side-menu` | Membuka halaman eksternal melalui side menu |
+| `@TC-006` | positive | `inventory/product-list` | Mengurutkan produk dari harga terendah dan menambahkannya ke keranjang |
+| `@TC-007` | positive | `cart/cart` | Menghapus produk dari keranjang menggunakan tombol Remove |
+| `@TC-008` | negative | `checkout/checkout-information` | Melanjutkan checkout dengan formulir data pembeli kosong |
+| `@TC-009` | positive | `checkout/checkout-information` | Melanjutkan checkout dengan formulir terisi, sampai halaman checkout complete |
+
+Skenario di luar login memulai dengan prasyarat `pengguna sudah login dengan akun "valid"`. Step itu didefinisikan di `login.steps.ts`: membuka halaman login, login memakai akun dari `.env`, lalu memastikan URL berakhir `/inventory.html`.
 
 Satu kalimat step cukup didefinisikan **sekali** dan dipakai ulang di banyak skenario. Teks di step harus **sama persis** dengan kalimat di `.feature`.
 
@@ -282,14 +305,26 @@ Contoh asli, [login.steps.ts](step-definitions/auth/login/login.steps.ts) (dipot
 
 ```ts
 import { expect } from '@playwright/test';
+import { ambilAkun } from '../../../support/akun';
 import { Given, Then, When } from '../../../support/fixtures';
 
 Given('pengguna berada di halaman login', async ({ loginPage }) => {
   await loginPage.openLoginPage();
 });
 
+// Prasyarat untuk fitur lain (cart, checkout, dll): login dulu sampai masuk halaman produk.
+Given(
+  'pengguna sudah login dengan akun {string}',
+  async ({ loginPage, page }, namaAkun: string) => {
+    const { username, password } = ambilAkun(namaAkun);
+    await loginPage.openLoginPage();
+    await loginPage.login(username, password);
+    await expect(page).toHaveURL(/\/inventory\.html$/);
+  },
+);
+
 When('pengguna login dengan akun {string}', async ({ loginPage }, namaAkun: string) => {
-  // ...baca username dan password dari .env berdasarkan namaAkun
+  const { username, password } = ambilAkun(namaAkun);
   await loginPage.login(username, password);
 });
 
@@ -356,7 +391,8 @@ Script `npm test`, `test:headed`, dan `test:ui` sudah menjalankan `bddgen` lebih
 |---|---|
 | Semua tes, headless | `npm test` |
 | Dengan jendela browser | `npm run test:headed` atau `npx playwright test --headed` |
-| Jendela browser diperlambat | `SLOWMO=800 npx playwright test --headed` |
+| Jendela browser dengan jeda tertentu | `SLOWMO=800 npx playwright test --headed` (tanpa `SLOWMO`, default 1500 ms; lihat catatan di 1.3) |
+| Jalan satu per satu, tidak paralel | `npx playwright test --workers=1` (config belum mengatur `workers`, jadi Playwright memakai beberapa worker sekaligus) |
 | UI Mode (daftar tes, timeline, snapshot) | `npm run test:ui` atau `npx playwright test --ui` |
 | Debug (Playwright Inspector, langkah demi langkah) | `npx playwright test --debug` |
 | Satu tag saja, saat menjalankan | `npx playwright test --grep "@TC-001"` |
@@ -403,6 +439,32 @@ npx playwright codegen https://www.saucedemo.com
 ```
 
 Membuka browser dan Inspector yang merekam klik menjadi kode, juga bisa dipakai untuk memilih elemen dan melihat locator-nya. Salin hasilnya ke Page Object, lalu rapikan sesuai standar penamaan.
+
+### 3.6 Menjalankan di CI (GitHub Actions)
+
+Workflow ada di `.github/workflows/playwright.yml` (di **root repo**, bukan di `mifta-qa-test/`).
+
+| Hal | Isi |
+|---|---|
+| Pemicu | `push`, `pull_request`, dan manual (`workflow_dispatch`) |
+| Runner | `ubuntu-latest`, direktori kerja `mifta-qa-test` |
+| Langkah | checkout, Node.js 20 (cache npm), `npm ci`, `npx playwright install --with-deps chromium`, `npm test`, unggah laporan |
+| Artifact | `playwright-reports`: berisi `playwright-report/` dan `test-results/`, disimpan 7 hari, diunggah juga saat tes gagal (`if: always()`) |
+
+Nilai berikut harus diisi di pengaturan repo GitHub (Settings, Secrets and variables, Actions):
+
+| Jenis | Nama |
+|---|---|
+| Variables | `BASE_URL`, `VALID_USER`, `LOCKED_USER`, `WRONGPASS_USER` |
+| Secrets | `VALID_PASSWORD`, `LOCKED_PASSWORD`, `WRONGPASS_PASSWORD` |
+
+Catatan:
+
+- Kalau variabel atau secret akun belum diisi, tes yang memakai akun gagal dengan pesan `... belum diisi di file .env` (pesan itu tetap menyebut `.env` walau nilainya berasal dari CI).
+- `BASE_URL` yang kosong aman: `playwright.config.ts` kembali ke `https://www.saucedemo.com`.
+- Workflow tidak mengisi `SLOWMO`, sehingga default 1500 ms berlaku dan run CI lambat (lihat catatan di 1.3).
+- Laporan **Allure tidak diunggah** di CI. Yang diunggah hanya laporan HTML Playwright dan `test-results/` (trace dan screenshot).
+- Isi variabel dan secret di GitHub tidak bisa diperiksa dari repo ini, jadi pastikan sendiri sudah terisi.
 
 ---
 
@@ -465,7 +527,7 @@ Perintah ini menghapus `allure-results`, `allure-report`, `playwright-report`, `
 |---|---|
 | `Missing step definitions: N` | Ada kalimat di `.feature` yang tidak punya step. `bddgen` berhenti dan tidak ada tes yang jalan, termasuk tes yang stepnya lengkap. Buat step-nya atau samakan teksnya. Untuk menjalankan sebagian saja, pakai `npx bddgen --tags ...` (bagian 3.3). |
 | Tes berjalan dengan perilaku lama setelah mengubah `.feature` | `.features-gen/` belum diperbarui. Jalankan `npx bddgen` (atau pakai `npm test`). |
-| `Akun "..." tidak dikenal` | Nama akun di `.feature` tidak ada di daftar pemetaan di `login.steps.ts`. Pilihan yang valid ikut tertulis di pesan error. |
+| `Akun "..." tidak dikenal` | Nama akun di `.feature` tidak ada di daftar pemetaan di `support/akun.ts`. Pilihan yang valid ikut tertulis di pesan error. |
 | `... belum diisi di file .env` | Variabel akun di `.env` kosong atau tidak ada. Salin dari `.env.example` dan isi nilainya. |
 | `Executable doesn't exist` | Browser belum terpasang. Jalankan `npx playwright install chromium`. |
 | Browser gagal jalan di Linux | `npx playwright install --with-deps chromium`. |
@@ -474,19 +536,26 @@ Perintah ini menghapus `allure-results`, `allure-report`, `playwright-report`, `
 | `allure: command not found` | Jalankan lewat npm (`npm run report`) atau `npx allure ...`. |
 | Laporan Allure "tidak jalan" atau `allure-report/` tidak ada | Hasil mentah di `allure-results/` memang terisi otomatis, tetapi laporan HTML harus dibuat dulu: `npm run report` (atau `npm run report:generate`, lalu `npm run report:open`). |
 | `no test runtime is found` | Peringatan dari `allure-js-commons`. Lihat bagian 6. |
+| `SLOWMO=0` tidak membuat tes lebih cepat | Ekspresi `Number(process.env.SLOWMO) \|\| 1500` menganggap `0` sebagai kosong dan kembali ke 1500. Pakai `SLOWMO=1`, atau ubah ke `??` (lihat 1.3). |
+| Tes lambat sekali (6 sampai 19 detik per skenario) | Jeda `SLOWMO` default 1500 ms per aksi. Isi `SLOWMO` dengan nilai kecil (lihat 1.3). |
+| Tes gagal di CI dengan `... belum diisi di file .env` | Variables dan secrets akun belum diisi di pengaturan repo GitHub (lihat 3.6). |
 
 ---
 
 ## 6. Status yang diketahui
 
-- `npm test` untuk **semua** feature saat ini gagal di tahap `bddgen` dengan `Missing step definitions: 1`: step `pengguna sudah login dengan username {string} dan password {string}` dipakai oleh `cart`, `checkout-information`, `product-detail`, `product-list`, dan `side-menu`, tetapi definisinya sudah dihapus dari `login.steps.ts`. Tes login (TC-001 sampai TC-003) lulus bila dijalankan dengan `npx bddgen --tags "@TC-001 or @TC-002 or @TC-003"` lalu `npx playwright test`.
+- `bddgen` penuh berhasil dan menghasilkan 9 skenario dalam 6 file. Pada run penuh terakhir yang tercatat di Allure (29 November 2026), semua skenario lulus. Setelah run itu, ID tag TC dinomori ulang menjadi TC-001 sampai TC-009 (isi skenario tidak berubah). Run penuh sesudah penomoran ulang belum dijalankan, jadi jalankan `npm test` untuk memastikan.
 - Lima file feature selain `login.feature` masih memakai keyword Gherkin Indonesia (lihat 2.4a).
 - `support/hooks.ts`, `support/world.ts`, dan `cucumber.mjs` adalah sisa pendekatan Cucumber-js dan tidak dipakai `npm test`.
 - Alamat staging di script `test:staging` hanya contoh.
 - Paket `typescript` belum terpasang, jadi `npx tsc` belum bisa dipakai untuk memeriksa tipe.
+- `SLOWMO` default 1500 ms, dan `SLOWMO=0` tidak bisa mematikannya (lihat catatan di 1.3). Run lokal dan CI sama-sama lambat.
+- CI tidak mengunggah laporan Allure, hanya `playwright-report/` dan `test-results/` (lihat 3.6).
+- Halaman checkout complete belum punya Page Object. URL-nya dicek langsung lewat fixture `page` di step. `CheckoutOverviewPage` baru berisi satu aksi, `finish()`.
+- Nama method pembuka halaman belum konsisten: `LoginPage.openLoginPage()` dan `SideMenuComponent.open()`. Standar di [docs/penamaan.md](docs/penamaan.md) menyebut `open()`.
 
 ## Rencana berikutnya
 
-- Mengembalikan step "sudah login" memakai akun dari `.env` agar semua feature bisa dijalankan.
+- Menambah skenario baru, misalnya halaman checkout complete (dengan Page Object sendiri), logout di side menu, dan skenario negatif login (username atau password kosong).
 - Mengonversi keyword lima file feature ke bahasa Inggris.
 - Test mobile dengan WebdriverIO untuk [sample-app-mobile](https://github.com/saucelabs/sample-app-mobile/releases).

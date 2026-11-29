@@ -177,3 +177,5 @@ npx playwright --version
 | `.env` tidak terbaca | Pastikan file `.env` ada di folder `mifta-qa-test/`, bukan di root repo. |
 
 Masalah saat menjalankan tes (`Missing step definitions`, `.features-gen` basi, `--project` tidak ditemukan, dan lainnya) ada di README bagian 5.
+
+Pengaturan CI (GitHub Actions), termasuk variabel dan secret yang harus diisi di repo, ada di README bagian 3.6.
