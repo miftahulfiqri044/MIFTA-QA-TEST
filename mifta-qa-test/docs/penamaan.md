@@ -28,7 +28,7 @@ Tujuan: semua orang menamai hal yang sama dengan cara yang sama, sehingga kode m
 - `step-definitions/` berisi implementasi step, mengikuti struktur `features/`.
 - `pages/` berisi Page Object Model.
 - `pages/components/` berisi bagian UI yang dipakai di banyak halaman.
-- `support/` berisi fixtures Playwright (`fixtures.ts`) dan file pendukung lain (`akun.ts`). `hooks.ts` dan `world.ts` adalah sisa Cucumber-js (legacy), tidak dipakai oleh `npm test`.
+- `support/` berisi fixtures Playwright (`fixtures.ts`) dan file pendukung lain (`akun.ts`).
 - `.features-gen/` dibuat otomatis oleh `bddgen`. Jangan diedit dan tidak masuk git.
 - `data/` berisi data pendukung test.
 - `docs/` berisi dokumentasi project.

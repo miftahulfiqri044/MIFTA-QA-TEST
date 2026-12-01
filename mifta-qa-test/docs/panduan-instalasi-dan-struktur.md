@@ -71,18 +71,6 @@ Semuanya berada di `devDependencies` dan terpasang otomatis lewat `npm install`.
 | `allure` | CLI Allure 3 untuk `allure generate`, `allure open`, dan `allure serve`. Berjalan di Node, tanpa Java. |
 | `allure-js-commons` | Fungsi Allure yang bisa dipanggil dari kode (misalnya melampirkan file). Dibutuhkan juga oleh `allure-playwright`. |
 
-### Sisa pendekatan lama (legacy)
-
-Paket berikut masih ada di `package.json`, tetapi tidak dipakai oleh `npm test`:
-
-| Paket | Keterangan |
-|---|---|
-| `@cucumber/cucumber` | **Tidak** dibutuhkan oleh `playwright-bdd`. Hanya dipakai `allure-cucumberjs` dan file `support/hooks.ts` dan `support/world.ts`. |
-| `allure-cucumberjs` | Reporter Allure untuk `cucumber-js`. Dipakai konfigurasi `cucumber.mjs`. |
-| `tsx` | Tidak dipanggil oleh script npm maupun config yang aktif. |
-
-Kelompok ini aman dibersihkan kalau pendekatan Cucumber-js sudah dipastikan tidak dipakai lagi. Keputusannya belum diambil. Sebelum menghapus, pastikan dulu `hooks.ts`, `world.ts`, dan `cucumber.mjs` ikut ditangani, karena `hooks.ts` dan `world.ts` mengimpor `@cucumber/cucumber`.
-
 ---
 
 ## 4. Membuat project serupa dari nol
