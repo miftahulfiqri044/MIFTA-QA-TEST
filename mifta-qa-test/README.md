@@ -56,10 +56,7 @@ Di Linux yang belum punya library sistem untuk browser, pakai `npx playwright in
 | `allure` | 3.33.0 | CLI Allure 3 untuk membuat dan membuka laporan |
 | `allure-js-commons` | 3.15.0 | Fungsi Allure yang dipanggil dari kode |
 | `dotenv` | 18.0.10 | Membaca file `.env` |
-| `tsx` | 4.23.15 | Terpasang, tapi tidak dipanggil oleh script npm atau config yang aktif. Sisa alur Cucumber-js lama |
 | `@types/node` | 26.6.11 | Tipe TypeScript untuk Node |
-| `@cucumber/cucumber` | 13.3.0 | Tidak dibutuhkan `playwright-bdd`. Hanya dipakai `allure-cucumberjs` dan file legacy `hooks.ts`/`world.ts` (lihat bagian 2.3) |
-| `allure-cucumberjs` | 3.15.0 | Reporter Allure untuk `cucumber-js`. Hanya dipakai konfigurasi legacy `cucumber.mjs` |
 
 Semua paket berada di `devDependencies`.
 
@@ -82,7 +79,7 @@ Akun yang dipakai adalah akun demo publik milik saucedemo.com. Untuk aplikasi su
 > - Workflow CI tidak mengisi `SLOWMO`, jadi run di CI ikut lambat.
 > - `SLOWMO=0` **tidak mematikan** jeda: `Number('0')` bernilai `0`, lalu `||` menganggapnya kosong dan kembali ke `1500`. Untuk run cepat, isi nilai kecil seperti `SLOWMO=1`, atau ubah ekspresinya menjadi `Number(process.env.SLOWMO ?? 1500)` (dengan `??`, nilai `0` dianggap sah).
 
-> `BROWSER` dan `HEADED` hanya dibaca oleh `support/hooks.ts` (file legacy). Variabel itu **tidak berpengaruh** pada `npm test`. Untuk menampilkan jendela browser, pakai `--headed` (bagian 3).
+> Variabel `BROWSER` dan `HEADED` tidak dipakai project ini. Untuk menampilkan jendela browser, pakai `--headed` (bagian 3).
 
 ### 1.4 File konfigurasi utama
 
@@ -166,6 +163,9 @@ MIFTA-QA-TEST/                         <- root repository
     ├── support/                       fixtures dan file pendukung (lihat 2.3)
     ├── data/                          data pendukung (saat ini hanya .gitkeep)
     ├── docs/                          dokumentasi tambahan
+    │   ├── panduan-instalasi-dan-struktur.md   detail instalasi dan fungsi dependensi
+    │   └── penamaan.md                         standar penamaan
+    ├── .vscode/settings.json          pengaturan editor VS Code (ikut di git)
     ├── .features-gen/                 DIBUAT OTOMATIS oleh bddgen
     ├── allure-results/                DIBUAT OTOMATIS: hasil mentah Allure
     ├── allure-report/                 DIBUAT OTOMATIS: laporan Allure
@@ -173,7 +173,6 @@ MIFTA-QA-TEST/                         <- root repository
     ├── test-results/                  DIBUAT OTOMATIS: trace dan screenshot
     ├── playwright.config.ts           konfigurasi Playwright + playwright-bdd
     ├── tsconfig.json
-    ├── cucumber.mjs                   konfigurasi legacy (bukan jalur npm test)
     ├── package.json
     ├── .env.example                   contoh environment
     └── .env                           environment lokal (tidak di git)
@@ -194,10 +193,8 @@ MIFTA-QA-TEST/                         <- root repository
 |---|---|---|
 | `fixtures.ts` | **Aktif** | Mendaftarkan Page Object sebagai fixture (`loginPage`, `cartPage`, dst) dan mengekspor `Given`, `When`, `Then`. Dimuat oleh `playwright.config.ts` |
 | `akun.ts` | **Aktif** | Fungsi `ambilAkun(namaAkun)`: memetakan nama akun (`valid`, `terkunci`, `password salah`) ke variabel `.env`, lalu mengembalikan `username` dan `password`. Berhenti dengan pesan jelas kalau nama akun tidak dikenal atau variabel kosong. Diimpor oleh `login.steps.ts` |
-| `hooks.ts` | Legacy | Hooks Cucumber-js (`BeforeAll`, `Before`, `After`). Hanya dimuat oleh `cucumber.mjs` |
-| `world.ts` | Legacy | Class `CustomWorld` untuk Cucumber-js. Hanya dimuat oleh `cucumber.mjs` |
 
-Browser, context, dan page dikelola Playwright lewat fixture bawaan (`page`). Project ini **tidak memakai** hooks `Before`/`After`. `hooks.ts` dan `world.ts` tidak dimuat oleh `playwright.config.ts` dan tidak ada script npm yang menjalankan `cucumber-js`, sehingga keduanya tidak berpengaruh pada `npm test`.
+Browser, context, dan page dikelola Playwright lewat fixture bawaan (`page`). Project ini tidak memakai hooks `Before`/`After` maupun class World.
 
 ### 2.4 Standar penulisan tiap lapisan
 
@@ -292,13 +289,13 @@ export class LoginPage {
 
 (Potongan di atas menghilangkan satu properti `swagLabText` agar ringkas.) `goto('/')` memakai `baseURL` dari `playwright.config.ts`.
 
-Aturan penamaan lengkap ada di [docs/penamaan.md](docs/penamaan.md).
+Aturan penamaan lengkap ada di [docs/penamaan.md](docs/penamaan.md). Detail instalasi dan fungsi tiap dependensi ada di [docs/panduan-instalasi-dan-struktur.md](docs/panduan-instalasi-dan-struktur.md).
 
 #### c. `step-definitions/*.steps.ts`
 
 - Penghubung antara kalimat Gherkin dan Page Object.
 - **Seluruh `expect()` ditulis di sini.**
-- `Given`, `When`, `Then` diimpor dari `support/fixtures`, bukan dari `@cucumber/cucumber`.
+- `Given`, `When`, `Then` diimpor dari `support/fixtures`.
 - Page Object diterima lewat fixture di argumen pertama: `async ({ loginPage }) => { ... }`. Parameter dari `{string}` menyusul sebagai argumen berikutnya.
 
 Contoh asli, [login.steps.ts](step-definitions/auth/login/login.steps.ts) (dipotong):
@@ -544,9 +541,8 @@ Perintah ini menghapus `allure-results`, `allure-report`, `playwright-report`, `
 
 ## 6. Status yang diketahui
 
-- `bddgen` penuh berhasil dan menghasilkan 9 skenario dalam 6 file. Pada run penuh terakhir yang tercatat di Allure (29 November 2026), semua skenario lulus. Setelah run itu, ID tag TC dinomori ulang menjadi TC-001 sampai TC-009 (isi skenario tidak berubah). Run penuh sesudah penomoran ulang belum dijalankan, jadi jalankan `npm test` untuk memastikan.
+- `bddgen` penuh berhasil dan menghasilkan 9 skenario dalam 6 file. Pada run penuh terakhir (1 Desember 2026, setelah ID tag TC dinomori ulang menjadi TC-001 sampai TC-009), semua 9 skenario lulus dengan `SLOWMO=1`.
 - Lima file feature selain `login.feature` masih memakai keyword Gherkin Indonesia (lihat 2.4a).
-- `support/hooks.ts`, `support/world.ts`, dan `cucumber.mjs` adalah sisa pendekatan Cucumber-js dan tidak dipakai `npm test`.
 - Alamat staging di script `test:staging` hanya contoh.
 - Paket `typescript` belum terpasang, jadi `npx tsc` belum bisa dipakai untuk memeriksa tipe.
 - `SLOWMO` default 1500 ms, dan `SLOWMO=0` tidak bisa mematikannya (lihat catatan di 1.3). Run lokal dan CI sama-sama lambat.
